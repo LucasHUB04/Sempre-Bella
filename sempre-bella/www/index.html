@@ -1,84 +1,321 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#7c3aed"><title>Sempre Bella</title>
-<style>
-:root{--bg:#faf7fc;--card:#fff;--tx:#241a33;--mut:#7d6f8f;--pr:#7c3aed;--pr2:#d946ef;--ln:#eee6f5;--ok:#16a34a;--bad:#dc2626;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17111f;--card:#231a30;--tx:#f3ecfb;--mut:#a597b8;--ln:#35284a}}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#app{max-width:640px;margin:0 auto;padding:16px 16px 110px}
-header{background:linear-gradient(135deg,var(--pr),var(--pr2));color:#fff;border-radius:22px;padding:18px 20px;margin-bottom:16px}
-header h1{margin:0;font-size:22px}header p{margin:2px 0 0;opacity:.85;font-size:14px}
-.row{display:flex;gap:8px;align-items:center}.sp{justify-content:space-between}.scroll{overflow-x:auto;padding-bottom:4px}
-.chip{border:1px solid var(--ln);background:var(--card);color:var(--tx);padding:8px 14px;border-radius:99px;font:inherit;font-size:14px;white-space:nowrap}
-.chip.on{background:var(--pr);color:#fff;border-color:var(--pr)}
-.card{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:14px;margin:10px 0}
-.hora{font-weight:700;font-size:18px;color:var(--pr);min-width:54px}.mut{color:var(--mut);font-size:14px}
-.tag{font-size:12px;padding:2px 10px;border-radius:99px;color:#fff;display:inline-block}
-.btn{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:600;color:#fff;background:var(--pr)}.btn.ok{background:var(--ok)}.btn.bad{background:transparent;color:var(--bad);border:1px solid var(--bad)}
-.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--ln);display:flex;justify-content:space-around;padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))}
-.nav button{background:none;border:0;color:var(--mut);font:inherit;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 14px}.nav button.on{color:var(--pr);font-weight:700}.nav span{font-size:22px}
-.fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--pr),var(--pr2));color:#fff;font-size:30px;box-shadow:0 8px 20px #7c3aed66}
-.sheet{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;z-index:9}
-.sheet>div{background:var(--card);width:100%;max-width:640px;margin:0 auto;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto}
-label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
-input,select,textarea{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--tx)}
-.big{font-size:26px;font-weight:800}.empty{text-align:center;color:var(--mut);padding:40px 0}
-</style></head><body><div id="app"></div><div id="modal"></div>
-<script>
-const PROS=[
- {id:'monica',nome:'Mônica',cor:'#a855f7',area:'Cabelo e tratamentos',sv:['Corte','Escova','Coloração','Hidratação','Botox capilar','Tratamento capilar','Penteado']},
- {id:'thalita',nome:'Thalita',cor:'#ec4899',area:'Cabelo, manicure e pedicure',sv:['Corte','Escova','Coloração','Hidratação','Botox capilar','Penteado','Manicure','Pedicure','Mão e pé']},
- {id:'vitoria',nome:'Maria Vitória',cor:'#0ea5e9',area:'Manicure e pedicure',sv:['Manicure','Pedicure','Mão e pé']}];
-const KEY='sempre-bella-v1';let D=[];
-try{D=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
-const S={tab:'agenda',dia:iso(new Date()),prof:'todas',per:'Mensal',q:''};
-function iso(d){const z=d.getTimezoneOffset()*6e4;return new Date(d-z).toISOString().slice(0,10)}
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const brl=v=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v||0);
-const br=d=>d.split('-').reverse().join('/');
-const P=id=>PROS.find(p=>p.id===id)||PROS[0];
-function diaLabel(d){return new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}
-function shift(n){const d=new Date(S.dia+'T12:00');d.setDate(d.getDate()+n);S.dia=iso(d);render()}
-function go(t){S.tab=t;render()}
-function profChips(){return `<div class="row scroll"><button class="chip ${S.prof=='todas'?'on':''}" onclick="S.prof='todas';render()">Todas</button>`+PROS.map(p=>`<button class="chip ${S.prof==p.id?'on':''}" onclick="S.prof='${p.id}';render()">${p.nome}</button>`).join('')+`</div>`}
-function agenda(){
- const l=D.filter(a=>a.status=='Agendado'&&a.data==S.dia&&(S.prof=='todas'||a.prof==S.prof)).sort((a,b)=>a.hora.localeCompare(b.hora));
- return `<div class="row sp"><button class="chip" onclick="shift(-1)">‹</button><b style="text-transform:capitalize;text-align:center">${diaLabel(S.dia)}</b><button class="chip" onclick="shift(1)">›</button></div><div style="height:12px"></div>${profChips()}`+
- (l.length?l.map(a=>{const p=P(a.prof);return `<div class="card"><div class="row"><div class="hora">${a.hora}</div><div style="flex:1"><b>${esc(a.cliente)}</b><div class="mut">${esc(a.servico)} · ${brl(a.valor)}</div></div><span class="tag" style="background:${p.cor}">${p.nome}</span></div>${a.obs?`<div class="mut" style="margin-top:6px">📝 ${esc(a.obs)}</div>`:''}<div class="row" style="margin-top:10px"><button class="btn ok" onclick="setSt('${a.id}','Finalizado')">✔ Finalizar</button><button class="btn bad" onclick="if(confirm('Cancelar agendamento?'))setSt('${a.id}','Cancelado')">Cancelar</button></div></div>`}).join(''):`<div class="empty">Nenhum agendamento neste dia.<br>Toque em + para agendar.</div>`)+`<button class="fab" onclick="novo()">+</button>`}
-function setSt(id,s){const a=D.find(x=>x.id==id);if(a){a.status=s;save();render()}}
-function hist(){
- const q=S.q.toLowerCase(),l=D.filter(a=>a.status=='Finalizado'&&(a.cliente.toLowerCase().includes(q)||P(a.prof).nome.toLowerCase().includes(q))).sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
- return `<input placeholder="Buscar cliente ou profissional…" value="${esc(S.q)}" oninput="S.q=this.value;render(true)" id="q">`+`<div class="card row sp"><span class="mut">Total</span><b class="big">${brl(l.reduce((s,a)=>s+a.valor,0))}</b></div>`+
- (l.length?l.map(a=>`<div class="card row sp"><div><b>${esc(a.cliente)}</b><div class="mut">${esc(a.servico)} · ${P(a.prof).nome}<br>${br(a.data)} ${a.hora}</div></div><b>${brl(a.valor)}</b></div>`).join(''):`<div class="empty">Nenhum serviço finalizado.</div>`)}
-function fat(){
- const f=D.filter(a=>a.status=='Finalizado'),g={};
- f.forEach(a=>{const d=new Date(a.data+'T12:00');const k={Diário:a.data,Semanal:d.getFullYear()+'-S'+String(Math.ceil((((d-new Date(d.getFullYear(),0,1))/864e5)+new Date(d.getFullYear(),0,1).getDay()+1)/7)).padStart(2,'0'),Mensal:a.data.slice(0,7),Anual:a.data.slice(0,4)}[S.per];g[k]=(g[k]||0)+a.valor});
- const ks=Object.keys(g).sort().slice(-8),mx=Math.max(1,...ks.map(k=>g[k])),w=100/Math.max(ks.length,1);
- const lab=k=>S.per=='Diário'?br(k).slice(0,5):S.per=='Mensal'?k.slice(5)+'/'+k.slice(2,4):k.slice(-3)==k.slice(-3)&&k.includes('S')?k.slice(2):k;
- const svg=ks.length?`<svg viewBox="0 0 100 62" style="width:100%">${ks.map((k,i)=>{const h=g[k]/mx*40;return `<rect x="${i*w+w*.15}" y="${48-h}" width="${w*.7}" height="${h}" rx="2" fill="url(#gr)"/><text x="${i*w+w/2}" y="${46-h}" font-size="3.2" text-anchor="middle" fill="currentColor">${Math.round(g[k])}</text><text x="${i*w+w/2}" y="56" font-size="3.4" text-anchor="middle" fill="currentColor" opacity=".6">${lab(k)}</text>`}).join('')}<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d946ef"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs></svg>`:`<div class="empty">Sem dados financeiros.</div>`;
- const por=PROS.map(p=>({p,v:f.filter(a=>a.prof==p.id).reduce((s,a)=>s+a.valor,0)}));
- return `<div class="row scroll">`+['Diário','Semanal','Mensal','Anual'].map(x=>`<button class="chip ${S.per==x?'on':''}" onclick="S.per='${x}';render()">${x}</button>`).join('')+`</div><div class="card">${svg}</div><div class="card row sp"><span class="mut">Faturamento total</span><b class="big">${brl(f.reduce((s,a)=>s+a.valor,0))}</b></div><b>Por profissional</b>`+por.map(x=>`<div class="card row sp"><span><span class="tag" style="background:${x.p.cor}">${x.p.nome}</span></span><b>${brl(x.v)}</b></div>`).join('')}
-function novo(){
- document.getElementById('modal').innerHTML=`<div class="sheet" onclick="if(event.target==this)fecha()"><div><h2 style="margin:0">Novo agendamento</h2>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#7c3aed">
+    <title>Sempre Bella</title>
+    <style>
+        :root {
+            --bg: #faf7fc;
+            --card: #fff;
+            --tx: #241a33;
+            --mut: #7d6f8f;
+            --pr: #7c3aed;
+            --pr2: #d946ef;
+            --ln: #eee6f5;
+            --ok: #16a34a;
+            --bad: #dc2626;
+            box-sizing: border-box;
+            padding-top: env(safe-area-inset-top, 0px)
+        }
+
+        @media(prefers-color-scheme:dark) {
+            :root:not([data-theme=light]) {
+                --bg: #17111f;
+                --card: #231a30;
+                --tx: #f3ecfb;
+                --mut: #a597b8;
+                --ln: #35284a
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent
+        }
+
+        html,
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--tx);
+            font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif
+        }
+
+        #app {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 16px 16px 110px
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--pr), var(--pr2));
+            color: #fff;
+            border-radius: 22px;
+            padding: 18px 20px;
+            margin-bottom: 16px
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 22px
+        }
+
+        header p {
+            margin: 2px 0 0;
+            opacity: .85;
+            font-size: 14px
+        }
+
+        .row {
+            display: flex;
+            gap: 8px;
+            align-items: center
+        }
+
+        .sp {
+            justify-content: space-between
+        }
+
+        .scroll {
+            overflow-x: auto;
+            padding-bottom: 4px
+        }
+
+        .chip {
+            border: 1px solid var(--ln);
+            background: var(--card);
+            color: var(--tx);
+            padding: 8px 14px;
+            border-radius: 99px;
+            font: inherit;
+            font-size: 14px;
+            white-space: nowrap
+        }
+
+        .chip.on {
+            background: var(--pr);
+            color: #fff;
+            border-color: var(--pr)
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--ln);
+            border-radius: 18px;
+            padding: 14px;
+            margin: 10px 0
+        }
+
+        .hora {
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--pr);
+            min-width: 54px
+        }
+
+        .mut {
+            color: var(--mut);
+            font-size: 14px
+        }
+
+        .tag {
+            font-size: 12px;
+            padding: 2px 10px;
+            border-radius: 99px;
+            color: #fff;
+            display: inline-block
+        }
+
+        .btn {
+            border: 0;
+            border-radius: 12px;
+            padding: 10px 14px;
+            font: inherit;
+            font-weight: 600;
+            color: #fff;
+            background: var(--pr)
+        }
+
+        .btn.ok {
+            background: var(--ok)
+        }
+
+        .btn.bad {
+            background: transparent;
+            color: var(--bad);
+            border: 1px solid var(--bad)
+        }
+
+        .nav {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--card);
+            border-top: 1px solid var(--ln);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px))
+        }
+
+        .nav button {
+            background: none;
+            border: 0;
+            color: var(--mut);
+            font: inherit;
+            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            padding: 4px 14px
+        }
+
+        .nav button.on {
+            color: var(--pr);
+            font-weight: 700
+        }
+
+        .nav span {
+            font-size: 22px
+        }
+
+        .fab {
+            position: fixed;
+            right: 18px;
+            bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            border: 0;
+            background: linear-gradient(135deg, var(--pr), var(--pr2));
+            color: #fff;
+            font-size: 30px;
+            box-shadow: 0 8px 20px #7c3aed66
+        }
+
+        .sheet {
+            position: fixed;
+            inset: 0;
+            background: #0007;
+            display: flex;
+            align-items: flex-end;
+            z-index: 9
+        }
+
+        .sheet>div {
+            background: var(--card);
+            width: 100%;
+            max-width: 640px;
+            margin: 0 auto;
+            border-radius: 24px 24px 0 0;
+            padding: 20px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+            max-height: 92%;
+            overflow: auto
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            color: var(--mut);
+            margin: 12px 0 4px
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            font: inherit;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid var(--ln);
+            background: var(--bg);
+            color: var(--tx)
+        }
+
+        .big {
+            font-size: 26px;
+            font-weight: 800
+        }
+
+        .empty {
+            text-align: center;
+            color: var(--mut);
+            padding: 40px 0
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app"></div>
+    <div id="modal"></div>
+    <script>
+        const PROS = [
+            {id: 'monica', nome: 'Mônica', cor: '#a855f7', area: 'Cabelo e tratamentos', sv: ['Corte', 'Escova', 'Coloração', 'Hidratação', 'Botox capilar', 'Tratamento capilar', 'Penteado']},
+            {id: 'thalita', nome: 'Thalita', cor: '#ec4899', area: 'Cabelo, manicure e pedicure', sv: ['Corte', 'Escova', 'Coloração', 'Hidratação', 'Botox capilar', 'Penteado', 'Manicure', 'Pedicure', 'Mão e pé']},
+            {id: 'vitoria', nome: 'Maria Vitória', cor: '#0ea5e9', area: 'Lash Designer', sv: ['Extensão de Cílis', 'Manutenção', 'Sobrancelha', 'Depilação']},
+            {id: 'colaboradora', nome: 'Colaboradora', cor: '#0ea5e9', area: 'Geral'}];
+        const KEY = 'sempre-bella-v1'; let D = [];
+        try {D = JSON.parse(localStorage.getItem(KEY) || '[]')} catch (e) { }
+        const save = () => {try {localStorage.setItem(KEY, JSON.stringify(D))} catch (e) { } };
+        const S = {tab: 'agenda', dia: iso(new Date()), prof: 'todas', per: 'Mensal', q: ''};
+        function iso(d) {const z = d.getTimezoneOffset() * 6e4; return new Date(d - z).toISOString().slice(0, 10)}
+        const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+        const brl = v => new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'}).format(v || 0);
+        const br = d => d.split('-').reverse().join('/');
+        const P = id => PROS.find(p => p.id === id) || PROS[0];
+        function diaLabel(d) {return new Date(d + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'})}
+        function shift(n) {const d = new Date(S.dia + 'T12:00'); d.setDate(d.getDate() + n); S.dia = iso(d); render()}
+        function go(t) {S.tab = t; render()}
+        function profChips() {return `<div class="row scroll"><button class="chip ${S.prof == 'todas' ? 'on' : ''}" onclick="S.prof='todas';render()">Todas</button>` + PROS.map(p => `<button class="chip ${S.prof == p.id ? 'on' : ''}" onclick="S.prof='${p.id}';render()">${p.nome}</button>`).join('') + `</div>`}
+        function agenda() {
+            const l = D.filter(a => a.status == 'Agendado' && a.data == S.dia && (S.prof == 'todas' || a.prof == S.prof)).sort((a, b) => a.hora.localeCompare(b.hora));
+            return `<div class="row sp"><button class="chip" onclick="shift(-1)">‹</button><b style="text-transform:capitalize;text-align:center">${diaLabel(S.dia)}</b><button class="chip" onclick="shift(1)">›</button></div><div style="height:12px"></div>${profChips()}` +
+                (l.length ? l.map(a => {const p = P(a.prof); return `<div class="card"><div class="row"><div class="hora">${a.hora}</div><div style="flex:1"><b>${esc(a.cliente)}</b><div class="mut">${esc(a.servico)} · ${brl(a.valor)}</div></div><span class="tag" style="background:${p.cor}">${p.nome}</span></div>${a.obs ? `<div class="mut" style="margin-top:6px">📝 ${esc(a.obs)}</div>` : ''}<div class="row" style="margin-top:10px"><button class="btn ok" onclick="setSt('${a.id}','Finalizado')">✔ Finalizar</button><button class="btn bad" onclick="if(confirm('Cancelar agendamento?'))setSt('${a.id}','Cancelado')">Cancelar</button></div></div>`}).join('') : `<div class="empty">Nenhum agendamento neste dia.<br>Toque em + para agendar.</div>`) + `<button class="fab" onclick="novo()">+</button>`
+        }
+        function setSt(id, s) {const a = D.find(x => x.id == id); if (a) {a.status = s; save(); render()} }
+        function hist() {
+            const q = S.q.toLowerCase(), l = D.filter(a => a.status == 'Finalizado' && (a.cliente.toLowerCase().includes(q) || P(a.prof).nome.toLowerCase().includes(q))).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora));
+            return `<input placeholder="Buscar cliente ou profissional…" value="${esc(S.q)}" oninput="S.q=this.value;render(true)" id="q">` + `<div class="card row sp"><span class="mut">Total</span><b class="big">${brl(l.reduce((s, a) => s + a.valor, 0))}</b></div>` +
+                (l.length ? l.map(a => `<div class="card row sp"><div><b>${esc(a.cliente)}</b><div class="mut">${esc(a.servico)} · ${P(a.prof).nome}<br>${br(a.data)} ${a.hora}</div></div><b>${brl(a.valor)}</b></div>`).join('') : `<div class="empty">Nenhum serviço finalizado.</div>`)
+        }
+        function fat() {
+            const f = D.filter(a => a.status == 'Finalizado'), g = {};
+            f.forEach(a => {const d = new Date(a.data + 'T12:00'); const k = {Diário: a.data, Semanal: d.getFullYear() + '-S' + String(Math.ceil((((d - new Date(d.getFullYear(), 0, 1)) / 864e5) + new Date(d.getFullYear(), 0, 1).getDay() + 1) / 7)).padStart(2, '0'), Mensal: a.data.slice(0, 7), Anual: a.data.slice(0, 4)}[S.per]; g[k] = (g[k] || 0) + a.valor});
+            const ks = Object.keys(g).sort().slice(-8), mx = Math.max(1, ...ks.map(k => g[k])), w = 100 / Math.max(ks.length, 1);
+            const lab = k => S.per == 'Diário' ? br(k).slice(0, 5) : S.per == 'Mensal' ? k.slice(5) + '/' + k.slice(2, 4) : k.slice(-3) == k.slice(-3) && k.includes('S') ? k.slice(2) : k;
+            const svg = ks.length ? `<svg viewBox="0 0 100 62" style="width:100%">${ks.map((k, i) => {const h = g[k] / mx * 40; return `<rect x="${i * w + w * .15}" y="${48 - h}" width="${w * .7}" height="${h}" rx="2" fill="url(#gr)"/><text x="${i * w + w / 2}" y="${46 - h}" font-size="3.2" text-anchor="middle" fill="currentColor">${Math.round(g[k])}</text><text x="${i * w + w / 2}" y="56" font-size="3.4" text-anchor="middle" fill="currentColor" opacity=".6">${lab(k)}</text>`}).join('')}<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d946ef"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs></svg>` : `<div class="empty">Sem dados financeiros.</div>`;
+            const por = PROS.map(p => ({p, v: f.filter(a => a.prof == p.id).reduce((s, a) => s + a.valor, 0)}));
+            return `<div class="row scroll">` + ['Diário', 'Semanal', 'Mensal', 'Anual'].map(x => `<button class="chip ${S.per == x ? 'on' : ''}" onclick="S.per='${x}';render()">${x}</button>`).join('') + `</div><div class="card">${svg}</div><div class="card row sp"><span class="mut">Faturamento total</span><b class="big">${brl(f.reduce((s, a) => s + a.valor, 0))}</b></div><b>Por profissional</b>` + por.map(x => `<div class="card row sp"><span><span class="tag" style="background:${x.p.cor}">${x.p.nome}</span></span><b>${brl(x.v)}</b></div>`).join('')
+        }
+        function novo() {
+            document.getElementById('modal').innerHTML = `<div class="sheet" onclick="if(event.target==this)fecha()"><div><h2 style="margin:0">Novo agendamento</h2>
  <label>Cliente</label><input id="fc" placeholder="Nome da cliente">
- <label>Profissional</label><select id="fp" onchange="svs()">${PROS.map(p=>`<option value="${p.id}">${p.nome} — ${p.area}</option>`).join('')}</select>
+ <label>Profissional</label><select id="fp" onchange="svs()">${PROS.map(p => `<option value="${p.id}">${p.nome} — ${p.area}</option>`).join('')}</select>
  <label>Serviço</label><select id="fs"></select>
  <div class="row"><div style="flex:1"><label>Data</label><input type="date" id="fd" value="${S.dia}"></div><div style="flex:1"><label>Horário</label><input type="time" id="fh" value="09:00"></div></div>
  <label>Valor (R$)</label><input id="fv" inputmode="decimal" placeholder="150,00">
  <label>Observação</label><textarea id="fo" rows="2"></textarea>
- <div class="row" style="margin-top:18px"><button class="btn bad" style="flex:1" onclick="fecha()">Cancelar</button><button class="btn" style="flex:2" onclick="salva()">Salvar</button></div></div></div>`;svs()}
-function svs(){document.getElementById('fs').innerHTML=P(document.getElementById('fp').value).sv.map(s=>`<option>${s}</option>`).join('')}
-function fecha(){document.getElementById('modal').innerHTML=''}
-function salva(){
- const g=i=>document.getElementById(i).value.trim(),c=g('fc');if(!c)return alert('Informe o nome da cliente.');
- const v=parseFloat(g('fv').replace(/\./g,'').replace(',','.'))||0,a={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),cliente:c,prof:g('fp'),servico:g('fs'),data:g('fd'),hora:g('fh'),valor:v,obs:g('fo'),status:'Agendado'};
- if(D.some(x=>x.status=='Agendado'&&x.prof==a.prof&&x.data==a.data&&x.hora==a.hora)&&!confirm(P(a.prof).nome+' já tem agendamento neste horário. Salvar mesmo assim?'))return;
- D.push(a);save();S.dia=a.data;fecha();S.tab='agenda';render()}
-function render(keep){
- const t={agenda:['Agenda','Quem atende hoje',agenda],hist:['Finalizados','Histórico de serviços',hist],fat:['Faturamento','Visão financeira',fat]}[S.tab];
- document.getElementById('app').innerHTML=`<header><h1>✨ Sempre Bella</h1><p>${t[1]}</p></header>${t[2]()}<nav class="nav">${[['agenda','📅','Agenda'],['hist','✅','Finalizados'],['fat','💰','Faturamento']].map(n=>`<button class="${S.tab==n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('')}</nav>`;
- if(keep){const q=document.getElementById('q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
-render();
-</script></body></html>
+ <div class="row" style="margin-top:18px"><button class="btn bad" style="flex:1" onclick="fecha()">Cancelar</button><button class="btn" style="flex:2" onclick="salva()">Salvar</button></div></div></div>`; svs()
+        }
+        function svs() {document.getElementById('fs').innerHTML = P(document.getElementById('fp').value).sv.map(s => `<option>${s}</option>`).join('')}
+        function fecha() {document.getElementById('modal').innerHTML = ''}
+        function salva() {
+            const g = i => document.getElementById(i).value.trim(), c = g('fc'); if (!c) return alert('Informe o nome da cliente.');
+            const v = parseFloat(g('fv').replace(/\./g, '').replace(',', '.')) || 0, a = {id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), cliente: c, prof: g('fp'), servico: g('fs'), data: g('fd'), hora: g('fh'), valor: v, obs: g('fo'), status: 'Agendado'};
+            if (D.some(x => x.status == 'Agendado' && x.prof == a.prof && x.data == a.data && x.hora == a.hora) && !confirm(P(a.prof).nome + ' já tem agendamento neste horário. Salvar mesmo assim?')) return;
+            D.push(a); save(); S.dia = a.data; fecha(); S.tab = 'agenda'; render()
+        }
+        function render(keep) {
+            const t = {agenda: ['Agenda', 'Quem atende hoje', agenda], hist: ['Finalizados', 'Histórico de serviços', hist], fat: ['Faturamento', 'Visão financeira', fat]}[S.tab];
+            document.getElementById('app').innerHTML = `<header><h1>✨ Sempre Bella</h1><p>${t[1]}</p></header>${t[2]()}<nav class="nav">${[['agenda', '📅', 'Agenda'], ['hist', '✅', 'Finalizados'], ['fat', '💰', 'Faturamento']].map(n => `<button class="${S.tab == n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('')}</nav>`;
+            if (keep) {const q = document.getElementById('q'); if (q) {q.focus(); q.setSelectionRange(q.value.length, q.value.length)} }
+        }
+        render();
+    </script>
+</body>
+
+</html>
