@@ -10,6 +10,9 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sempre-bella
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,13 +27,16 @@ jobs:
         with:
           tag_name: apk-latest
           name: Sempre Bella (APK)
-          files: SempreBella.apk
+          files: sempre-bella/SempreBella.apk
   site:
     runs-on: ubuntu-latest
     environment: {name: github-pages}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: sempre-bella/www}
+      - uses: actions/deploy-pages@v4
       - uses: actions/upload-pages-artifact@v3
         with: {path: www}
       - uses: actions/deploy-pages@v4
